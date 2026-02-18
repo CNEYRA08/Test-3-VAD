@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voltium - Test 3 Regulación de Mercados</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f1f5f9;
+        }
+
+        .option-card {
+            transition: all 0.2s ease;
+            border: 1px solid #334155;
+            cursor: pointer;
+        }
+
+        .option-card:hover:not(.disabled) {
+            background-color: #1e293b;
+            border-color: #64748b;
+        }
+
+        .correct {
+            background-color: #064e3b !important;
+            border-color: #10b981 !important;
+            color: #ecfdf5 !important;
+        }
+
+        .incorrect {
+            background-color: #7f1d1d !important;
+            border-color: #ef4444 !important;
+            color: #fef2f2 !important;
+        }
+
+        .disabled {
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .progress-glow {
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+        }
+    </style>
+</head>
+
+<body class="p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <header class="mb-8 border-b border-slate-700 pb-6">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-blue-400 tracking-tight">VOLTIUM</h1>
+                    <p class="text-slate-400 text-xs uppercase tracking-widest text-balance">Test 2: Regulación de
+                        Mercados Eléctricos</p>
+                </div>
+                <div class="text-right">
+                    <span id="score-text" class="text-2xl font-mono text-emerald-400">00</span>
+                    <p class="text-[10px] text-slate-500 font-bold tracking-tighter">PUNTOS</p>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <div class="flex justify-between text-[10px] font-bold uppercase tracking-tighter text-slate-400">
+                    <span id="progress-text">Cargando evaluación...</span>
+                    <span id="percent-text">0%</span>
+                </div>
+                <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                    <div id="progress-bar"
+                        class="bg-blue-500 h-1.5 rounded-full transition-all duration-500 progress-glow"
+                        style="width: 0%"></div>
+                </div>
+            </div>
+        </header>
+
+        <div id="quiz-container">
+            <div id="question-box" class="space-y-6"></div>
+
+            <div
+                class="mt-8 flex flex-col md:flex-row justify-between items-center gap-4 border-t border-slate-800 pt-6">
+                <button id="hint-btn"
+                    class="text-sm text-amber-500 hover:text-amber-400 font-bold flex items-center gap-2 transition-colors">
+                    <i class="fa-regular fa-lightbulb"></i> VER PISTA
+                </button>
+                <button id="next-btn"
+                    class="hidden w-full md:w-auto bg-blue-600 hover:bg-blue-500 text-white px-10 py-4 rounded-lg font-bold transition-all transform active:scale-95 shadow-lg shadow-blue-900/20">
+                    CONTINUAR <i class="fa-solid fa-chevron-right ml-2"></i>
+                </button>
+            </div>
+
+            <div id="hint-box"
+                class="hidden mt-4 p-4 bg-amber-900/10 border border-amber-700/30 rounded-lg text-amber-200 text-sm italic border-l-4 border-l-amber-500">
+            </div>
+        </div>
+
+        <div id="result-screen"
+            class="hidden text-center py-16 bg-slate-800/50 rounded-3xl border border-slate-700 shadow-2xl">
+            <div class="mb-6"><i class="fa-solid fa-award text-7xl text-blue-500"></i></div>
+            <h2 class="text-4xl font-bold mb-2">Evaluación Finalizada</h2>
+            <div id="final-stats" class="mb-8 space-y-2"></div>
+            <button onclick="location.reload()"
+                class="bg-blue-600 hover:bg-blue-500 px-12 py-4 rounded-xl font-bold transition-all">REINTENTAR
+                EXAMEN</button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                "q": "¿Qué representa fundamentalmente el Valor Agregado de Distribución (VAD) en el esquema regulatorio peruano?",
+                "options": [
+                    { "t": "El costo medio estándar de inversión, operación y mantenimiento de una red eficiente teórica.", "r": "Correcto: El VAD remunera a una 'empresa modelo', no los costos reales ineficientes.", "c": true },
+                    { "t": "El margen de utilidad bruta garantizado por el Estado para las empresas del sector eléctrico.", "r": "Incorrecto: Es una tarifa de recuperación de costos eficientes, no un margen garantizado.", "c": false },
+                    { "t": "El subsidio cruzado aplicado a los usuarios regulados para financiar la expansión de la red.", "r": "Incorrecto: El VAD no es un subsidio, es el pago estricto por el servicio de distribución.", "c": false },
+                    { "t": "El pago exclusivo por el uso de las redes de transmisión principal y secundaria en el país.", "r": "Incorrecto: Eso corresponde al peaje de transmisión, el VAD es exclusivo de distribución.", "c": false }
+                ],
+                "hint": "Concéntrate en la naturaleza técnica del modelo 'bottom-up' y el concepto de eficiencia."
+            },
+            {
+                "q": "¿Cuál es la definición regulatoria del Valor Nuevo de Reemplazo (VNR) empleado en el cálculo tarifario?",
+                "options": [
+                    { "t": "El costo de instalar una red nueva adaptada a la demanda con tecnología eficiente disponible.", "r": "Correcto: Simula la reconstrucción total de la red a los costos óptimos actuales del mercado.", "c": true },
+                    { "t": "El costo total de renovar los activos eléctricos usando la tecnología más moderna sin límite.", "r": "Incorrecto: La tecnología debe ser probada y económicamente viable, no la más cara o moderna.", "c": false },
+                    { "t": "El valor contable histórico de los activos depreciados que la empresa mantiene en su balance.", "r": "Incorrecto: El modelo regulatorio ignora la contabilidad histórica y asume redes totalmente nuevas.", "c": false },
+                    { "t": "El presupuesto anual asignado para reparar las fallas críticas en subestaciones de potencia.", "r": "Incorrecto: El VNR representa el valor del activo de capital (CAPEX), no un presupuesto de OPEX.", "c": false }
+                ],
+                "hint": "Evalúa qué pasaría si tuvieras que construir el sistema de distribución desde cero el día de hoy."
+            },
+            {
+                "q": "¿Qué característica principal define a la 'Empresa Modelo Eficiente' en la fijación de tarifas eléctricas?",
+                "options": [
+                    { "t": "Opera minimizando el costo total de largo plazo cumpliendo estrictamente normas de calidad.", "r": "Correcto: Busca el mínimo valor presente del CAPEX + OPEX sujeto a las restricciones legales.", "c": true },
+                    { "t": "Opera con los activos legados de la concesionaria actual para evitar inversiones adicionales.", "r": "Incorrecto: El modelo rechaza la herencia de ineficiencias o tecnologías obsoletas de la red real.", "c": false },
+                    { "t": "Opera maximizando el uso de personal tercerizado sin importar las exigencias de confiabilidad.", "r": "Incorrecto: La confiabilidad y calidad son restricciones ineludibles en el modelo de optimización.", "c": false },
+                    { "t": "Opera con un presupuesto ilimitado para asegurar cero interrupciones en el suministro anual.", "r": "Incorrecto: Un nivel de cero fallas requeriría una inversión infinita, lo cual no es económicamente racional.", "c": false }
+                ],
+                "hint": "Busca la opción que equilibra la racionalidad financiera con el marco legal operativo."
+            },
+            {
+                "q": "¿Cuáles son los tres componentes estructurales básicos que conforman el cálculo del VAD regulado?",
+                "options": [
+                    { "t": "Costos de comercialización, peajes de transmisión troncal y compensaciones por servidumbre.", "r": "Incorrecto: Mezcla conceptos ajenos a la distribución con elementos de alta tensión pura.", "c": false },
+                    { "t": "Costos asociados al usuario, pérdidas estándar de red y costos estándar de capital y de OyM.", "r": "Correcto: Son los pilares dictados por el Art. 64 de la Ley de Concesiones Eléctricas.", "c": true },
+                    { "t": "Costos de generación eléctrica, penalidades por mala calidad e inversiones en electrificación.", "r": "Incorrecto: La generación es un mercado libre distinto y las penalidades no estructuran el VAD base.", "c": false },
+                    { "t": "Costos de importación de equipos, gastos de responsabilidad social y seguros a todo riesgo.", "r": "Incorrecto: Son partidas de gasto aisladas, no la estructura conceptual tarifaria del VAD.", "c": false }
+                ],
+                "hint": "Identifica los bloques macro: el cliente, las ineficiencias termodinámicas y la red física."
+            },
+            {
+                "q": "¿Qué variable técnica define principalmente la clasificación de los 'Sectores Típicos' de distribución?",
+                "options": [
+                    { "t": "La densidad de carga eléctrica por kilómetro cuadrado y las características de las zonas.", "r": "Correcto: Agrupa los sistemas según su concentración de energía, afectando la topología de red.", "c": true },
+                    { "t": "La cantidad total de energía facturada anualmente a los clientes industriales de la región.", "r": "Incorrecto: Ignora a los clientes residenciales y rurales, quienes dictan el diseño de baja tensión.", "c": false },
+                    { "t": "El número de trabajadores en planilla registrados por la empresa concesionaria evaluada.", "r": "Incorrecto: Es una métrica corporativa, irrelevante para clasificar topologías eléctricas de campo.", "c": false },
+                    { "t": "La antigüedad promedio de los transformadores instalados en la red de media tensión local.", "r": "Incorrecto: La depreciación no define la tipología espacial de la demanda del mercado eléctrico.", "c": false }
+                ],
+                "hint": "Piensa en el parámetro fundamental que diferencia el diseño de una red en San Isidro versus una en los Andes."
+            },
+            {
+                "q": "¿Qué criterio de demanda se exige para el dimensionamiento del Sistema Económicamente Adaptado?",
+                "options": [
+                    { "t": "La demanda máxima proyectada al final de la vida útil de los activos para evitar congestión.", "r": "Incorrecto: Eso inflaría enormemente las tarifas actuales para cubrir demandas de dentro de 30 años.", "c": false },
+                    { "t": "La suma aritmética de todas las potencias contratadas por los usuarios libres y regulados.", "r": "Incorrecto: Ignorar la diversidad llevaría a un sobredimensionamiento masivo de la infraestructura.", "c": false },
+                    { "t": "La demanda máxima simultánea real considerando factores de carga y coincidencia a la punta.", "r": "Correcto: Refleja el flujo físico real requerido, acotando la inversión al mínimo estrictamente necesario.", "c": true },
+                    { "t": "La capacidad nominal máxima soportada por los transformadores instalados en la red actual.", "r": "Incorrecto: Replicar las placas legadas asume que el diseño histórico fue perfecto, lo cual el modelo refuta.", "c": false }
+                ],
+                "hint": "El modelo no asume que todos encienden la luz al mismo milisegundo. ¿Qué parámetro captura esto?"
+            },
+            {
+                "q": "¿Cómo se valoriza el costo del terreno para subestaciones instaladas en vías o parques públicos?",
+                "options": [
+                    { "t": "Se asume un costo igual a cero porque el uso de bienes de dominio público es legalmente gratuito.", "r": "Correcto: El Art. 109 de la LCE consagra la gratuidad, evitando capitalizar predios que no se compraron.", "c": true },
+                    { "t": "Se tasa al precio promedio comercial del metro cuadrado en la zona urbana para generar equidad.", "r": "Incorrecto: Introduciría un costo fantasma enorme en el VNR a expensas de los usuarios regulados.", "c": false },
+                    { "t": "Se paga un justiprecio anual a la municipalidad distrital equivalente al impuesto predial local.", "r": "Incorrecto: Las empresas eléctricas tienen servidumbres gratuitas en vía pública, no pagan predial.", "c": false },
+                    { "t": "Se capitaliza como inversión diferida amortizable al final de la concesión del servicio público.", "r": "Incorrecto: No existe desembolso real que requiera ser amortizado o diferido en los flujos financieros.", "c": false }
+                ],
+                "hint": "Si la empresa instaló la subestación en el centro de un parque distrital, ¿cuánto pagó por esa tierra?"
+            },
+            {
+                "q": "En el modelamiento del parque de alumbrado público, ¿qué criterio tecnológico prima para su aprobación?",
+                "options": [
+                    { "t": "Se exige obligatoriamente tecnología LED por decreto, sin importar el costo inicial de inversión.", "r": "Incorrecto: La eficiencia lumínica no justifica un cheque en blanco; debe someterse a evaluación.", "c": false },
+                    { "t": "Se selecciona la alternativa que represente el menor costo total de ciclo de vida para el usuario.", "r": "Correcto: La regulación tarifaria impone que CAPEX + Energía + Mantenimiento arrojen el VAN mínimo.", "c": true },
+                    { "t": "Se mantiene la tecnología de sodio existente para evitar el descarte prematuro de los activos.", "r": "Incorrecto: Si una tecnología nueva es más barata en el largo plazo, el modelo fuerza su reemplazo.", "c": false },
+                    { "t": "Se aprueban las luminarias más económicas del mercado exterior sin requerir sustento técnico.", "r": "Incorrecto: El mínimo costo debe estar condicionado al cumplimiento estricto de las normas lumínicas.", "c": false }
+                ],
+                "hint": "Busca la regla financiera suprema de la regulación: la optimización integral inter-temporal."
+            },
+            {
+                "q": "Según los Términos de Referencia, ¿qué tratamiento tienen los ingresos por arrendamiento de postes?",
+                "options": [
+                    { "t": "Se deducen del costo operativo (OyM) para evitar que los usuarios paguen doble por los activos.", "r": "Correcto: Neutraliza el monopolio, devolviendo la renta de infraestructura que el usuario ya financió.", "c": true },
+                    { "t": "Se consideran utilidades extraordinarias de libre disposición para la empresa concesionaria.", "r": "Incorrecto: Violenta el principio de equidad al privatizar la ganancia de un activo socializado.", "c": false },
+                    { "t": "Se destinan exclusivamente a financiar proyectos de electrificación rural en zonas alejadas.", "r": "Incorrecto: Ese tipo de fondos tienen tratamientos separados (FOSE/LGER), no se mezclan en el OPEX.", "c": false },
+                    { "t": "Se suman al Valor Nuevo de Reemplazo para incrementar la rentabilidad garantizada de la red.", "r": "Incorrecto: Sumarlos incrementaría las tarifas, logrando exactamente lo opuesto al objetivo regulatorio.", "c": false }
+                ],
+                "hint": "Si una empresa de internet le paga a la distribuidora por colgar fibra en un poste que tú financias, ¿quién debe recibir el beneficio?"
+            },
+            {
+                "q": "¿Cuál es el tratamiento regulatorio de la Participación de los Trabajadores en las Utilidades (PTU)?",
+                "options": [
+                    { "t": "Se reconoce como un sobrecosto operativo inevitable dentro del modelo de la empresa eficiente.", "r": "Incorrecto: No guarda relación causal directa con la gestión de distribución, sino con la rentabilidad final.", "c": false },
+                    { "t": "Se excluye del OPEX ya que se considera implícitamente cubierta por la Tasa de Actualización.", "r": "Correcto: El WACC del 12% asume el retorno del capital antes de repartir ganancias corporativas.", "c": true },
+                    { "t": "Se incorpora como un cargo fijo adicional cobrado únicamente a los clientes libres e industriales.", "r": "Incorrecto: Ningún cargo comercial aísla conceptos de utilidades de manera segregada por segmento.", "c": false },
+                    { "t": "Se prorratea anualmente y se suma directamente al Valor Nuevo de Reemplazo de los activos fijos.", "r": "Incorrecto: Las leyes contables prohíben mezclar beneficios netos de personal con la formación de CAPEX.", "c": false }
+                ],
+                "hint": "Recuerda el concepto de 'no doble reconocimiento' respecto a la tasa de rentabilidad legal (12%)."
+            },
+            {
+                "q": "¿Cómo se financia el desfase entre las cobranzas y los desembolsos operativos de la empresa modelo?",
+                "options": [
+                    { "t": "Mediante emisión de bonos de deuda garantizados por el Estado para el sistema interconectado.", "r": "Incorrecto: La empresa modelo gestiona su propio flujo financiero asumiendo sus propios riesgos.", "c": false },
+                    { "t": "Mediante el reconocimiento del Costo de Capital de Trabajo aplicando un interés anual del 12%.", "r": "Correcto: Amortigua la inmovilización de liquidez exigida para mantener la continuidad del servicio.", "c": true },
+                    { "t": "A través de recargos por mora aplicados a la totalidad de los clientes residenciales de la red.", "r": "Incorrecto: La mora castiga al infractor, el capital de trabajo compensa el ciclo comercial natural.", "c": false },
+                    { "t": "Exigiendo a los proveedores plazos de gracia comerciales para equilibrar los flujos de la empresa.", "r": "Incorrecto: Los modelos asumen pagos regulares eficientes, no coerción sistémica a los contratistas.", "c": false }
+                ],
+                "hint": "Si pagas sueldos el día 1, pero el recibo de luz se recauda el día 45, necesitas un colchón. ¿A qué tasa se remunera?"
+            },
+            {
+                "q": "¿Cuál es el límite máximo reconocido para proyectos de Innovación Tecnológica en el esquema VAD?",
+                "options": [
+                    { "t": "Un tres por ciento de los costos operativos totales evaluados en el año previo a la fijación tarifaria.", "r": "Incorrecto: El cap no se calcula sobre la masa de OPEX, sino sobre ingresos integrales.", "c": false },
+                    { "t": "El uno por ciento de los ingresos totales registrados por la empresa en el año anterior a la fijación.", "r": "Correcto: Condición legal impuesta para blindar la tarifa frente a excesos de gasto en I+D no probada.", "c": true },
+                    { "t": "Hasta cinco por ciento del VAD de media tensión siempre que se reduzca el índice de fallas SAIDI.", "r": "Incorrecto: Ese techo tarifario corresponde a los proyectos de 'Calidad de Suministro', no innovación.", "c": false },
+                    { "t": "No existe un límite financiero establecido siempre que el proyecto demuestre rentabilidad positiva.", "r": "Incorrecto: La Ley de Concesiones Eléctricas exige acotar el impacto tarifario para proteger al usuario.", "c": false }
+                ],
+                "hint": "Identifica el tope diseñado matemáticamente para evitar que experimentos tecnológicos disparen las tarifas locales."
+            },
+            {
+                "q": "En el mecanismo de incentivos por calidad (SAIDI/SAIFI), ¿qué ocurre si la empresa incumple la meta?",
+                "options": [
+                    { "t": "Osinergmin interviene temporalmente la operación técnica de toda la empresa distribuidora de la zona.", "r": "Incorrecto: Las sanciones del VAD son de índole pecuniario/tarifario, no de expropiación operativa.", "c": false },
+                    { "t": "Se exige devolver el ingreso otorgado por el incentivo actualizado a la tasa de interés legal de 12%.", "r": "Correcto: El regulador recupera los fondos ('clawback') si la infraestructura falló en proveer resiliencia.", "c": true },
+                    { "t": "Se suspende definitivamente el cobro del cargo fijo comercial a todos los usuarios regulados del área.", "r": "Incorrecto: Suspender la gestión comercial por fallas de media tensión cortaría la cadena de pagos total.", "c": false },
+                    { "t": "La distribuidora pierde su concesión al acumular tres años consecutivos de fallas no justificadas.", "r": "Incorrecto: La caducidad de concesión se rige por otros procedimientos del MINEM, no mecánicas del VAD.", "c": false }
+                ],
+                "hint": "El modelo exige resultados medibles. Si te adelantan presupuesto tarifario y no mejoras la red, ¿qué procede?"
+            },
+            {
+                "q": "¿Cuál es la condición fundamental para el reconocimiento tarifario de los Sistemas de Medición Inteligente?",
+                "options": [
+                    { "t": "La instalación masiva del cien por ciento de los equipos antes del primer año del ciclo tarifario.", "r": "Incorrecto: El despliegue de telemetría es progresivo y debe probarse técnica y operativamente primero.", "c": false },
+                    { "t": "Su integración al VNR base desde el primer día asumiendo que el despliegue será rápido y exitoso.", "r": "Incorrecto: Expondría a la demanda a financiar anticipadamente sistemas que podrían nunca instalarse.", "c": false },
+                    { "t": "La evaluación ex-post, reconociendo el cargo solo cuando las inversiones entran en operación real.", "r": "Correcto: Protege al usuario garantizando que la tarifa solo se incrementa tras verificar medidores activos.", "c": true },
+                    { "t": "La eliminación total de todo el personal de lectura física y reparto impreso en un año exacto.", "r": "Incorrecto: Los sistemas conviven temporalmente, forzar la eliminación total viola leyes laborales locales.", "c": false }
+                ],
+                "hint": "Evalúa cómo minimiza el riesgo el Regulador respecto a promesas de inversión tecnológica."
+            },
+            {
+                "q": "Para la valorización de costos operativos (OPEX), ¿cómo se tratan los gastos por horas extras del personal?",
+                "options": [
+                    { "t": "Se excluyen totalmente, asumiendo que una organización eficiente minimiza su ocurrencia estructural.", "r": "Correcto: Un dimensionamiento perfecto de turnos evita la recurrencia sistemática del tiempo extraordinario.", "c": true },
+                    { "t": "Se aceptan íntegramente como reflejo fiel de las contingencias inevites del servicio eléctrico.", "r": "Incorrecto: El modelo VAD diseña una 'empresa teórica perfecta', no replica los problemas operacionales.", "c": false },
+                    { "t": "Se reconocen solo en zonas rurales donde la geografía impide cumplir con los tiempos de respuesta.", "r": "Incorrecto: Las dificultades geográficas se modelan vía dispersión/cuadrillas, no asumiendo ineficiencia horaria.", "c": false },
+                    { "t": "Se limitan a un tope del diez por ciento sobre la masa salarial básica de los técnicos de campo.", "r": "Incorrecto: Cero reconocimiento estructural es la regla, no existe un umbral de tolerancia porcentual ciego.", "c": false }
+                ],
+                "hint": "En la teoría económica, si necesitas constantemente horas extras, tu empresa está sub-dimensionada o mal gestionada."
+            },
+            {
+                "q": "¿Cuál es el límite regulatorio aplicado al reconocimiento de Pérdidas No Técnicas (hurto de energía)?",
+                "options": [
+                    { "t": "La empresa modelo asume eficiencia absoluta, estableciendo matemáticamente un nivel de cero por ciento.", "r": "Incorrecto: El Estado reconoce que un margen de robo es socialmente ineludible en realidades emergentes.", "c": false },
+                    { "t": "Se reconocen todas las mermas comerciales que la empresa demuestre no poder gestionar en el campo.", "r": "Incorrecto: Retiraría los incentivos a la mejora continua, fomentando la pasividad comercial de distribución.", "c": false },
+                    { "t": "El valor máximo reconocible no podrá superar los valores históricamente aprobados por el regulador.", "r": "Correcto: Opera bajo el principio 'Ratchet', obligando a la concesionaria a mantener la frontera de eficiencia.", "c": true },
+                    { "t": "Se establece un factor fijo estándar del ocho por ciento aplicable a todas las zonas urbanas del país.", "r": "Incorrecto: Cada mercado tiene realidades disímiles, fijar un número destruye el modelo adaptativo geográfico.", "c": false }
+                ],
+                "hint": "Si en la tarifa pasada te aprobaron 6% de pérdidas comerciales, ¿podrás pedir 9% en la próxima fijación?"
+            },
+            {
+                "q": "¿Cómo influye el tamaño de las cuadrículas en la optimización de redes urbanas (ej. zonas costeras)?",
+                "options": [
+                    { "t": "Reducir su tamaño aísla áreas vacías, concentrando la densidad real para un diseño más eficiente.", "r": "Correcto: El truncamiento periférico (ej. 200m a 100m) fuerza algoritmos a no promediar arenales u océanos.", "c": true },
+                    { "t": "Ampliar su tamaño acelera significativamente el tiempo de procesamiento del software de simulación.", "r": "Incorrecto: El objetivo no es facilitar cálculo computacional, sino lograr estricta precisión de demanda.", "c": false },
+                    { "t": "Mantener cuadrículas grandes favorece la inversión en líneas de transmisión de muy alta capacidad.", "r": "Incorrecto: Las cuadrículas macro distorsionan el VNR induciendo cables sobre-dimensionados innecesarios.", "c": false },
+                    { "t": "Modificar su geometría obliga a soterrar cables indiscriminadamente por normas de seguridad visual.", "r": "Incorrecto: El soterramiento depende de ordenanzas formales o densidades extremas, no del mallado matemático.", "c": false }
+                ],
+                "hint": "Piensa en el impacto de aplicar un bloque de 200x200m sobre el borde de un acantilado hacia el mar."
+            },
+            {
+                "q": "¿Por qué la ingeniería y supervisión de proyectos no se incluyen como gastos dentro del OPEX tarifario?",
+                "options": [
+                    { "t": "Porque son actividades tercerizadas que se pagan exclusivamente con recursos financieros del Estado.", "r": "Incorrecto: No operan con subsidios directos gubernamentales; el usuario remunera el total de la red.", "c": false },
+                    { "t": "Porque ya están capitalizados dentro del Valor Nuevo de Reemplazo, evitando el doble cobro al usuario.", "r": "Correcto: Se asume que el VNR contiene los gastos generales, purgando dichos salarios de la planilla operativa.", "c": true },
+                    { "t": "Porque la regulación actual prohíbe a las distribuidoras diseñar internamente sus redes primarias.", "r": "Incorrecto: Las empresas tienen libertad organizacional absoluta, el filtro es estrictamente financiero/tarifario.", "c": false },
+                    { "t": "Porque esos costos se trasladan al cargo de conexión que paga cada cliente al solicitar el servicio.", "r": "Incorrecto: La expansión de red VNR se socializa en tarifas por potencia, los cargos de conexión cubren acometidas.", "c": false }
+                ],
+                "hint": "Traza el salario del ingeniero que diseña la subestación. Si lo incluyes en la amortización del activo, ¿lo puedes meter a planillas?"
+            },
+            {
+                "q": "Según la metodología del SICODI, ¿qué fuente prioriza Osinergmin para determinar los costos de materiales?",
+                "options": [
+                    { "t": "Cotizaciones simuladas obtenidas de tres proveedores internacionales seleccionados aleatoriamente.", "r": "Incorrecto: Las cotizaciones ignoran los descuentos reales de mercado o poder de negociación por alto volumen.", "c": false },
+                    { "t": "Precios teóricos de catálogo publicados por fabricantes de equipos de extra alta tensión mundiales.", "r": "Incorrecto: El hardware de VAD corresponde a distribución (media/baja tensión), no a extra alta tensión pura.", "c": false },
+                    { "t": "Comprobantes y facturas reales de compras reportadas por las empresas depurando valores atípicos.", "r": "Correcto: Fuerza a revelar el precio transaccional efectivo, eliminando distorsiones mediante análisis estadístico.", "c": true },
+                    { "t": "Índices macroeconómicos proyectados multiplicados por el valor de los activos del ciclo tarifario.", "r": "Incorrecto: Se exigen 'costos de reposición' auditables y tangibles, no proyecciones lineales ciegas al pasado.", "c": false }
+                ],
+                "hint": "Para saber cuánto vale un transformador eficiente, el regulador mira lo que tú realmente pagaste en ventanilla."
+            },
+            {
+                "q": "En la optimización de redes urbanas de MT, ¿cuál es el criterio topológico empleado por defecto?",
+                "options": [
+                    { "t": "Estructura totalmente enmallada para garantizar redundancia absoluta ante contingencias severas.", "r": "Incorrecto: Enmallar multiplica masivamente el CAPEX, violando el principio de 'Empresa Eficiente'.", "c": false },
+                    { "t": "Topología en anillo cerrado para equilibrar los flujos de carga en los transformadores de potencia.", "r": "Incorrecto: El anillo eleva requerimientos de protecciones direccionales y costos sin justificación inherente.", "c": false },
+                    { "t": "Configuración radial simple, introduciendo enlaces únicamente si es vital para cumplir la normativa.", "r": "Correcto: Ancla el modelo al piso de inversión más bajo, validando cierres solo si SAIDI/SAIFI lo obligan.", "c": true },
+                    { "t": "Diseño en estrella con múltiples fuentes de generación distribuida conectadas directamente a la red.", "r": "Incorrecto: La generación distribuida no es un elemento de topología base estructural regulada por los TdR.", "c": false }
+                ],
+                "hint": "Si una línea recta ya cumple los estándares de calidad legales, ¿por qué construirías un segundo cable paralelo de respaldo?"
+            },
+            {
+                "q": "En el cálculo de pérdidas técnicas, ¿por qué se aplican Factores de Incremento (FIP) en la modelación?",
+                "options": [
+                    { "t": "Para subsidiar las ineficiencias administrativas de la empresa en la gestión de su base de clientes.", "r": "Incorrecto: Los FIP remiten exclusivamente a termodinámica de red, no a incompetencias administrativas.", "c": false },
+                    { "t": "Para asimilar asimetrías de carga y armónicos que ocurren en la realidad física de la distribución.", "r": "Correcto: Permite que el modelo idealizado capture condiciones inevitables operativas que incrementan I²R.", "c": true },
+                    { "t": "Para penalizar el uso de cables de aluminio en zonas donde se requiere estrictamente cobre recocido.", "r": "Incorrecto: La optimización define el conductor por mínimo costo VAN, los FIP actúan sobre la energía dispersada.", "c": false },
+                    { "t": "Para aumentar el margen de rentabilidad de la compañía distribuidora frente a variaciones del dólar.", "r": "Incorrecto: El esquema no admite infladores financieros disfrazados de variables eléctricas en los sistemas.", "c": false }
+                ],
+                "hint": "Un modelo teórico equilibrado asume corrientes perfectas; un FIP reconoce que el mundo real tiene ruidos y desbalances."
+            },
+            {
+                "q": "Respecto a los costos por daños de terceros o vandalismo en las redes, ¿qué establece la normativa?",
+                "options": [
+                    { "t": "Se trasladan directamente a la tarifa como un componente de riesgo operativo ineludible del sector.", "r": "Incorrecto: Transferir la ineficiencia penaliza al usuario final injustificadamente elevando su costo fijo.", "c": false },
+                    { "t": "Se excluyen del OPEX regulado, ya que la gestión eficiente asume la mitigación o uso de los seguros.", "r": "Correcto: Bloquea el doble cobro, obligando a la firma a ejecutar pólizas o responsabilizar al infractor civil.", "c": true },
+                    { "t": "Se financian mediante un fondo de contingencia estatal administrado por el Ministerio de Energía.", "r": "Incorrecto: Las externalidades destructivas no poseen fondos de estabilización sectoriales macroeconómicos.", "c": false },
+                    { "t": "Se cobran como multas retroactivas a todos los usuarios residentes en la zona donde ocurrió el daño.", "r": "Incorrecto: No se puede aplicar responsabilidad penal colectiva sobre un monopolio de distribución eléctrica.", "c": false }
+                ],
+                "hint": "Si un camión derriba un poste de concreto, ¿quién debería pagar: el Estado, el usuario o la póliza del conductor?"
+            },
+            {
+                "q": "¿Cómo afecta el factor de diversidad en el cálculo del radio de influencia de un alimentador de MT?",
+                "options": [
+                    { "t": "Obliga a sobredimensionar la línea sumando nominalmente la potencia de todas las subestaciones.", "r": "Incorrecto: Sumar nominalmente (suma lineal) equivale a considerar Factor de Diversidad igual a 1.0 absoluto.", "c": false },
+                    { "t": "Reduce la demanda teórica de diseño al reconocer que no todos los clientes consumen al mismo tiempo.", "r": "Correcto: Amortigua la potencia bruta, generando diámetros de cable más ajustados al estrés térmico real.", "c": true },
+                    { "t": "Incrementa el costo de inversión al exigir cables de reserva para abastecer cargas futuras inciertas.", "r": "Incorrecto: La diversidad disminuye el requerimiento instantáneo máximo, acotando el presupuesto de CAPEX.", "c": false },
+                    { "t": "Elimina la necesidad de instalar transformadores de regulación de tensión en los ramales más largos.", "r": "Incorrecto: Las caídas de tensión siguen existiendo, el factor de diversidad simplemente ajusta las corrientes.", "c": false }
+                ],
+                "hint": "Cuestiona la probabilidad estadística de que una zona industrial y una zona residencial alcancen su pico en el mismo segundo."
+            },
+            {
+                "q": "En el Estudio de Caracterización de Carga, ¿cómo se valida la campaña de medición de perfiles horarios?",
+                "options": [
+                    { "t": "Se promedian arbitrariamente los datos semanales con los registros de consumo de la capital del país.", "r": "Incorrecto: Mezclar comportamientos de provincias asimétricas destruiría la estratificación del estudio técnico.", "c": false },
+                    { "t": "Se contrastan con la energía histórica facturada, tolerando un margen de desvío de diez por ciento.", "r": "Correcto: Evita sesgos por medir semanas atípicas (ej. feriados), garantizando parámetros robustos y objetivos.", "c": true },
+                    { "t": "Se descartan todas las mediciones de campo a favor de curvas teóricas importadas de bases de datos.", "r": "Incorrecto: El TdR exige instrumentación real sobre terreno para capturar las particularidades demográficas.", "c": false },
+                    { "t": "Se exige que la campaña refleje idénticamente el consumo registrado hace diez años sin excepciones.", "r": "Incorrecto: El consumo y los perfiles mutan por adopción de tecnologías; congelar el pasado sería irracional.", "c": false }
+                ],
+                "hint": "Si fuiste a medir consumos en la semana de Fiestas Patrias, la energía total discrepará fuertemente con la tendencia del año."
+            },
+            {
+                "q": "Para el diseño de la estructura comercial (facturación/cobranza), ¿qué se asume respecto al recibo digital?",
+                "options": [
+                    { "t": "Se impone la transición matemática obligatoria al cien por ciento para minimizar el OPEX comercial.", "r": "Incorrecto: Violaría la realidad tecnológica del usuario y las normas de protección al consumidor del mercado.", "c": false },
+                    { "t": "Se prohíbe totalmente su uso para proteger el derecho a la información física de clientes vulnerables.", "r": "Incorrecto: Bloquear la modernización anularía drásticamente las economías de escala de la gestión comercial.", "c": false },
+                    { "t": "Se dimensiona su penetración aplicando la digitalización solo en usuarios que la aceptaron formalmente.", "r": "Correcto: Armoniza la eficiencia corporativa con el respeto a los derechos y limitaciones del consumidor final.", "c": true },
+                    { "t": "Se subsidia la impresión en papel cargando el sobrecosto al factor de economía de escala del sistema.", "r": "Incorrecto: El Factor de Economía de Escala mide proyecciones de volumen, no sirve para subsidios comerciales.", "c": false }
+                ],
+                "hint": "En un entorno heterogéneo, el algoritmo tarifario no puede obligar a un campesino a tener un correo electrónico."
+            },
+            {
+                "q": "En la asignación de Gastos Indirectos (Directorio, Legal), ¿qué parámetro determina el prorrateo óptimo?",
+                "options": [
+                    { "t": "La sumatoria de la energía eléctrica total facturada a clientes libres y regulados durante el año base.", "r": "Incorrecto: La compra de energía bruta introduciría sesgos desmesurados hacia clientes libres masivos locales.", "c": false },
+                    { "t": "La cantidad lineal de postes y transformadores instalados a lo largo de toda el área de concesión real.", "r": "Incorrecto: La longitud no refleja la carga burocrática o comercial que exigen corporativamente las sub-áreas.", "c": false },
+                    { "t": "La proporción de los costos directos asociados a las actividades del núcleo del negocio de distribución.", "r": "Correcto: Atar el gasto general a los costos core (Distribución + Comercialización) elimina distorsiones tarifarias.", "c": true },
+                    { "t": "El margen de depreciación contable tributaria reportado a la entidad fiscal durante el ejercicio anual.", "r": "Incorrecto: Los registros fiscales operan bajo dinámicas financieras ajenas al Activity-Based Costing puro.", "c": false }
+                ],
+                "hint": "Para repartir el costo del Gerente General, necesitas aislar componentes pesados tipo 'passthrough' (compra de energía)."
+            },
+            {
+                "q": "¿Qué rol cumple el truncamiento o reducción de cuadrículas (ej. 200m a 100m) en áreas fuera del manzanado?",
+                "options": [
+                    { "t": "Penaliza el crecimiento desordenado cobrando mayores cargos fijos a las invasiones periféricas locales.", "r": "Incorrecto: Las tarifas urbanas son solidarias, no penalizan unitariamente por geografía o desorden informal.", "c": false },
+                    { "t": "Incrementa el presupuesto de inversión en un veinte por ciento para prevenir robos masivos de energía.", "r": "Incorrecto: La geometría no determina partidas presupuestales extra para PNT (hurto) de manera matemática.", "c": false },
+                    { "t": "Evita diluir artificialmente la densidad al purgar espacios vacíos como acantilados o zonas inhabitadas.", "r": "Correcto: Evita que el denominador (área) sea enorme, sincerando la alta densidad puntual de zonas costeras.", "c": true },
+                    { "t": "Facilita el dibujo topográfico en el software CAD exigido por el regulador para presentar los planos red.", "r": "Incorrecto: Osinergmin evalúa los resultados de flujos (DigSilent), no la estética de planos dibujados en CAD.", "c": false }
+                ],
+                "hint": "Considera el error matemático de asumir que la mitad de un pueblo vive en el mar si promedias la malla bruta."
+            },
+            {
+                "q": "¿Cómo incide la infraestructura construida por terceros (ej. comunidades) en el modelo de redes rurales?",
+                "options": [
+                    { "t": "Se suma al Valor Nuevo de Reemplazo para asegurar que la empresa obtenga fondos para su mantenimiento.", "r": "Incorrecto: Contablemente es ilegal que el VAD te pague por amortizar capital que nunca invertiste (ajeno).", "c": false },
+                    { "t": "Se excluye del CAPEX, pero la demanda que transita por ella sí se usa para calcular flujos y pérdidas.", "r": "Correcto: Permite un diseño eléctrico congruente respetando las leyes de Kirchhoff sin cobrar el activo base.", "c": true },
+                    { "t": "Se considera como red aislada con consumo nulo para no afectar la optimización de la red troncal base.", "r": "Incorrecto: Asumir que son 'nulos' provocaría el colapso del modelamiento térmico en la línea principal real.", "c": false },
+                    { "t": "Se confisca a favor del Estado reduciendo proporcionalmente la tasa de actualización del sistema rural.", "r": "Incorrecto: La propiedad pertenece al tercero, no puede manipularse macroeconómicamente el WACC global.", "c": false }
+                ],
+                "hint": "No le cobro el cable al usuario porque no es mío, pero ¿puedo ignorar los amperios que circulan por él?"
+            },
+            {
+                "q": "En la formulación para calcular la demanda de diseño, ¿cómo se aborda la penetración de grandes proyectos expansivos?",
+                "options": [
+                    { "t": "Se incluyen preventivamente en el VAD básico provocando el sobredimensionamiento extremo de la red VNR.", "r": "Incorrecto: Endosaría infraestructura fantasma elevando la tarifa a usuarios que no se benefician de ella.", "c": false },
+                    { "t": "Se excluyen del VAD estructural y se gestionan mediante planes de inversión independientes y aprobados.", "r": "Correcto: Se derivan a mecanismos como PIDE o economías de escala anuales para mitigar el riesgo de demanda.", "c": true },
+                    { "t": "Se asume que toda instalación debe financiarse exclusivamente por subsidios directos de los municipios.", "r": "Incorrecto: Los crecimientos expansivos son negocios privados o mixtos, no siempre asistencialismo público.", "c": false },
+                    { "t": "Se reduce el factor de simultaneidad a la mitad para licuar matemáticamente el impacto en los troncales.", "r": "Incorrecto: Tergiversaría la termodinámica de los transformadores induciendo a la quema futura de los equipos.", "c": false }
+                ],
+                "hint": "Si diseño las redes asumiendo que construirán 10 fábricas y luego no se hacen, el usuario residencial pagará el error."
+            },
+            {
+                "q": "En relación con las actividades operativas de terceros (contratistas), ¿cómo se validan sus costos unitarios?",
+                "options": [
+                    { "t": "Se solicitan cotizaciones teóricas a firmas extranjeras para fijar el costo más bajo a nivel global.", "r": "Incorrecto: Las tarifas de contratistas en Europa o Asia difieren drásticamente del costo laboral peruano.", "c": false },
+                    { "t": "Se emplean índices inflacionarios proyectados linealmente sobre los presupuestos de la última década.", "r": "Incorrecto: Indexar ineficiencias pasadas está estrictamente prohibido por el modelo de reemplazo a nuevo.", "c": false },
+                    { "t": "Se usa la información primaria de los contratos reales de la empresa validada con encuestas de mercado.", "r": "Correcto: El regulador contrasta el precio fáctico adjudicado de la empresa contra el benchmarking nacional.", "c": true },
+                    { "t": "Se aplica un margen fijo de rentabilidad del veinte por ciento sobre el salario mínimo vital del país.", "r": "Incorrecto: El OPEX técnico tercerizado no se define multiplicando ciegamente sueldos mínimos con topes.", "c": false }
+                ],
+                "hint": "El regulador exige ver primero lo que verdaderamente pagaste en tus licitaciones de mantenimiento fácticas."
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let answered = false;
+
+        const questionBox = document.getElementById('question-box');
+        const nextBtn = document.getElementById('next-btn');
+        const hintBtn = document.getElementById('hint-btn');
+        const hintBox = document.getElementById('hint-box');
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+        const percentText = document.getElementById('percent-text');
+        const scoreDisplay = document.getElementById('score-text');
+
+        function loadQuestion() {
+            answered = false;
+            const data = questions[currentQuestion];
+            hintBox.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+
+            progressText.innerText = `Pregunta ${currentQuestion + 1} de ${questions.length}`;
+            const progress = ((currentQuestion + 1) / questions.length) * 100;
+            progressBar.style.width = `${progress}%`;
+            percentText.innerText = `${Math.round(progress)}%`;
+
+            questionBox.innerHTML = `
+                <div class="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <h2 class="text-xl md:text-2xl font-semibold leading-relaxed mb-8 text-white">${data.q}</h2>
+                    <div class="grid gap-4">
+                        ${data.options.map((opt, i) => `
+                            <div onclick="checkAnswer(${i})" class="option-card p-5 rounded-xl flex items-start gap-4 border-slate-700 bg-slate-800/40" id="opt-${i}">
+                                <div class="mt-1 w-6 h-6 shrink-0 rounded border border-slate-500 flex items-center justify-center text-[10px] font-bold">
+                                    ${String.fromCharCode(65 + i)}
+                                </div>
+                                <span class="flex-1 text-slate-300 text-sm md:text-base">${opt.t}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div id="explanation-box" class="hidden mt-8 p-6 bg-blue-500/10 border border-blue-500/30 rounded-2xl border-l-4 border-l-blue-500">
+                        <div class="flex gap-4">
+                            <div class="bg-blue-500/20 p-2 rounded-lg h-fit">
+                                <i class="fa-solid fa-microchip text-blue-400"></i>
+                            </div>
+                            <div>
+                                <h4 id="analysis-title" class="font-bold text-xs uppercase tracking-widest mb-2">Análisis Técnico</h4>
+                                <p id="analysis-text" class="text-slate-300 text-sm leading-relaxed"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.checkAnswer = function (idx) {
+            if (answered) return;
+            answered = true;
+
+            const data = questions[currentQuestion];
+            const correctIdx = data.options.findIndex(o => o.c === true);
+            const options = document.querySelectorAll('.option-card');
+            const analysisTitle = document.getElementById('analysis-title');
+            const analysisText = document.getElementById('analysis-text');
+
+            options.forEach(opt => opt.classList.add('disabled'));
+
+            if (idx === correctIdx) {
+                document.getElementById(`opt-${idx}`).classList.add('correct');
+                score++;
+                scoreDisplay.innerText = score.toString().padStart(2, '0');
+                analysisTitle.className = "font-bold text-xs uppercase tracking-widest mb-2 text-emerald-400";
+                analysisTitle.innerText = "¡RESPUESTA CORRECTA!";
+            } else {
+                document.getElementById(`opt-${idx}`).classList.add('incorrect');
+                document.getElementById(`opt-${correctIdx}`).classList.add('correct');
+                analysisTitle.className = "font-bold text-xs uppercase tracking-widest mb-2 text-rose-400";
+                analysisTitle.innerText = "RESPUESTA INCORRECTA";
+            }
+
+            analysisText.innerText = data.options[idx].r;
+            document.getElementById('explanation-box').classList.remove('hidden');
+            nextBtn.classList.remove('hidden');
+
+            setTimeout(() => {
+                window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+            }, 100);
+        }
+
+        hintBtn.addEventListener('click', () => {
+            hintBox.innerText = questions[currentQuestion].hint;
+            hintBox.classList.remove('hidden');
+        });
+
+        nextBtn.addEventListener('click', () => {
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                loadQuestion();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                showResults();
+            }
+        });
+
+        function showResults() {
+            document.getElementById('quiz-container').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            const finalScorePercent = Math.round((score / questions.length) * 100);
+
+            let rank = "Nivel Junior";
+            if (finalScorePercent >= 85) rank = "Consultor Senior";
+            else if (finalScorePercent >= 60) rank = "Analista Avanzado";
+
+            document.getElementById('final-stats').innerHTML = `
+                <div class="text-7xl font-bold text-white mb-2">${finalScorePercent}%</div>
+                <div class="text-blue-400 font-bold uppercase tracking-widest">Rango: ${rank}</div>
+                <div class="text-slate-400 mt-4">Has dominado ${score} de ${questions.length} conceptos clave.</div>
+            `;
+        }
+
+        loadQuestion();
+    </script>
+</body>
+
+</html>
